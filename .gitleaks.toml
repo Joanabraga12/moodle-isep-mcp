@@ -1,0 +1,13 @@
+title = "moodle-isep-mcp"
+
+# Keep every default gitleaks rule.
+[extend]
+useDefault = true
+
+# The only exception: the fictional 32-char token used by the unit tests.
+# It matches the shape of a real Moodle token on purpose, so it is allowlisted
+# by exact value (not by path), and anything else in test/ is still scanned.
+[[allowlists]]
+description = "Fictional Moodle token used in unit tests"
+regexTarget = "secret"
+regexes = ['''^abcdef0123456789abcdef0123456789$''']
