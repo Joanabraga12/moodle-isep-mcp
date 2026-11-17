@@ -2,6 +2,7 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { Config } from '../config.js';
 import type { MoodleClient } from '../moodle/client.js';
 import type { CourseService } from '../moodle/courses.js';
+import type { ForumService } from '../moodle/forums.js';
 import type { MaterialsService } from '../moodle/materials.js';
 import { MoodleError } from '../moodle/errors.js';
 import { logger } from '../util/logger.js';
@@ -13,6 +14,7 @@ export interface ToolContext {
   client: MoodleClient;
   courses: CourseService;
   materials: MaterialsService;
+  forums: ForumService;
   now?: () => Date;
 }
 
