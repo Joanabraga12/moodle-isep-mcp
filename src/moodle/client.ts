@@ -160,14 +160,20 @@ export class MoodleClient {
       this.fetchFn(url, { signal: AbortSignal.timeout(this.opts.timeoutMs) }),
     );
     // pluginfile.php also returns Moodle JSON errors (e.g. invalidtoken) with HTTP 200.
+    // But a material can itself be a .json file, so only a body that *is* an error
+    // payload counts as an error. We peek at a copy, leaving the original stream intact.
     const type = res.headers.get('content-type') ?? '';
     if (type.includes('application/json')) {
-      const err = MoodleErrorPayload.safeParse(await res.json().catch(() => null));
-      if (err.success && err.data.errorcode === 'invalidtoken') throw new TokenInvalidError();
-      throw new MoodleApiError(
-        `Erro do Moodle ao descarregar ficheiro: ${err.success ? err.data.errorcode : 'resposta JSON inesperada'}`,
-        err.success ? err.data.errorcode : 'invalidresponse',
+      const err = MoodleErrorPayload.safeParse(
+        parseJson(await peekText(res.clone(), ERROR_PEEK_BYTES)),
       );
+      if (err.success) {
+        if (err.data.errorcode === 'invalidtoken') throw new TokenInvalidError();
+        throw new MoodleApiError(
+          `Erro do Moodle ao descarregar ficheiro: ${err.data.errorcode}`,
+          err.data.errorcode,
+        );
+      }
     }
     if (!res.ok) {
       throw new MoodleApiError(`Download falhou com HTTP ${res.status}.`, `http${res.status}`);
@@ -194,6 +200,38 @@ export class MoodleClient {
       }
     }
     throw new MoodleUnavailableError(lastDetail);
+  }
+}
+
+/** Moodle error payloads are tiny; a body bigger than this is a real file. */
+const ERROR_PEEK_BYTES = 64 * 1024;
+
+/** Reads at most `max` bytes of a response body as text, then cancels the rest. */
+async function peekText(res: Response, max: number): Promise<string> {
+  const reader = res.body?.getReader();
+  if (!reader) return '';
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (size < max) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      size += value.byteLength;
+    }
+  } finally {
+    // Not awaited: cancelling one branch of a tee() only settles once both branches
+    // are cancelled, and the other branch is the file we are about to stream.
+    void reader.cancel().catch(() => undefined);
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
   }
 }
 

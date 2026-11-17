@@ -225,6 +225,15 @@ describe('MoodleClient.fetchFile', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it('returns real .json materials instead of treating them as errors', async () => {
+    const material = JSON.stringify({ flight: 'TP123', waypoints: [1, 2, 3] });
+    const big = JSON.stringify({ data: 'x'.repeat(200_000) });
+    const { fetch } = mockFetch([() => json(JSON.parse(material)), () => json(JSON.parse(big))]);
+    const client = makeClient(fetch);
+    expect(await (await client.fetchFile(fileUrl)).text()).toBe(material);
+    expect(await (await client.fetchFile(fileUrl)).text()).toBe(big);
+  });
+
   it('detects Moodle JSON errors returned by pluginfile.php', async () => {
     const { fetch } = mockFetch([
       () => json({ exception: 'x', errorcode: 'invalidtoken', message: 'Invalid token' }),
