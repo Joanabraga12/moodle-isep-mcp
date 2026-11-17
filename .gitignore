@@ -1,0 +1,19 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+
+# Secrets — never commit the real token
+.env
+.env.*
+!.env.example
+
+# Local sync data (default MOODLE_DOWNLOAD_DIR and its manifest)
+MoodleISEP/
+.moodle-sync.json
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.log
