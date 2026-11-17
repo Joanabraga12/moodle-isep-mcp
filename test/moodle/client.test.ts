@@ -79,6 +79,12 @@ describe('MoodleClient.call', () => {
       'mod_assign_save_submission',
       'tool_mobile_get_autologin_key',
       'core_user_update_users',
+      // forum writes and view-logging functions stay blocked
+      'mod_forum_add_discussion',
+      'mod_forum_add_discussion_post',
+      'mod_forum_delete_post',
+      'mod_forum_view_forum',
+      'mod_forum_view_forum_discussion',
     ]) {
       await expect(client.call(fn, {}, z.unknown())).rejects.toBeInstanceOf(
         FunctionNotAllowedError,
@@ -94,6 +100,9 @@ describe('MoodleClient.call', () => {
       'core_enrol_get_users_courses',
       'core_webservice_get_site_info',
       'mod_assign_get_assignments',
+      'mod_forum_get_discussion_posts',
+      'mod_forum_get_forum_discussions',
+      'mod_forum_get_forums_by_courses',
     ]);
   });
 

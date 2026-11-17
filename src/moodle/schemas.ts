@@ -100,3 +100,59 @@ export const CourseSection = z.object({
 export type CourseSection = z.infer<typeof CourseSection>;
 
 export const CourseContents = z.array(CourseSection);
+
+export const Forum = z.object({
+  id: z.number().int(),
+  course: z.number().int(),
+  cmid: z.number().int().nullish(),
+  // news | general | qanda | single | eachuser | blog
+  type: z.string(),
+  name: z.string(),
+  numdiscussions: z.number().int().default(0),
+});
+export type Forum = z.infer<typeof Forum>;
+
+export const ForumsResponse = z.array(Forum);
+
+export const ForumDiscussion = z.object({
+  /** Id of the first post. */
+  id: z.number().int(),
+  /** Id of the discussion (what mod_forum_get_discussion_posts expects). */
+  discussion: z.number().int(),
+  name: z.string(),
+  message: z.string().default(''),
+  userfullname: z.string().nullish(),
+  created: z.number().int(),
+  /** Time of the last post in the discussion. */
+  timemodified: z.number().int(),
+  numreplies: z.number().int().default(0),
+  numunread: z.number().int().default(0),
+  pinned: z.boolean().default(false),
+});
+export type ForumDiscussion = z.infer<typeof ForumDiscussion>;
+
+export const ForumDiscussionsResponse = z.object({
+  discussions: z.array(ForumDiscussion),
+});
+
+export const ForumPost = z.object({
+  id: z.number().int(),
+  subject: z.string().default(''),
+  message: z.string().default(''),
+  timecreated: z.number().int(),
+  parentid: z.number().int().nullish(),
+  isdeleted: z.boolean().default(false),
+  isprivatereply: z.boolean().default(false),
+  unread: z.boolean().nullish(),
+  author: z.object({ fullname: z.string().nullish() }).nullish(),
+  attachments: z
+    .array(z.object({ filename: z.string(), filesize: z.number().int().default(0) }))
+    .default([]),
+});
+export type ForumPost = z.infer<typeof ForumPost>;
+
+export const DiscussionPostsResponse = z.object({
+  forumid: z.number().int().nullish(),
+  courseid: z.number().int().nullish(),
+  posts: z.array(ForumPost),
+});

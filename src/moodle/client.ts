@@ -21,6 +21,10 @@ export const ALLOWED_FUNCTIONS = Object.freeze([
   'core_course_get_contents',
   'mod_assign_get_assignments',
   'core_calendar_get_action_events_by_timesort',
+  // Forums, read-only. mod_forum_view_* are excluded on purpose: they log views.
+  'mod_forum_get_forums_by_courses',
+  'mod_forum_get_forum_discussions',
+  'mod_forum_get_discussion_posts',
 ] as const);
 
 export type AllowedFunction = (typeof ALLOWED_FUNCTIONS)[number];
