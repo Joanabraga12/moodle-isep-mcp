@@ -62,7 +62,7 @@ Um "balde" com capacidade para 2 pedidos que se enche a 2 pedidos por segundo. C
 
 Guarda em memória, durante 5 minutos, a informação do site, a lista de cadeiras e os materiais de cada cadeira. Se duas ferramentas pedirem a mesma coisa ao mesmo tempo, fazem um único pedido. Falhas não ficam em cache.
 
-**Porquê:** `ficheiros_recentes` lê todas as cadeiras (32 na minha conta). Sem cache, cada pergunta seguida custava 16 segundos.
+**Porquê:** `ficheiros_recentes` lê todas as cadeiras (32 na minha conta). Sem cache, cada pergunta seguida custava cerca de 17 segundos (medido).
 
 ### `src/moodle/courses.ts`, `deadlines.ts`, `materials.ts`: a lógica
 
