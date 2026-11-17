@@ -8,10 +8,10 @@ const expandHome = (p: string): string =>
 
 const ConfigSchema = z.object({
   MOODLE_URL: z
-    .url({ protocol: /^https$/, message: 'must be an https:// URL' })
+    .url({ protocol: /^https$/, error: 'is missing or not an https:// URL' })
     .transform((u) => u.replace(/\/+$/, '')),
   MOODLE_TOKEN: z
-    .string()
+    .string({ error: 'is missing — run `npm run get-token`' })
     .trim()
     .min(1, 'is missing — run `npm run get-token`')
     .regex(/^[A-Za-z0-9]+$/, 'has an unexpected format — run `npm run get-token`'),

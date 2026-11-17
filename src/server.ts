@@ -1,0 +1,28 @@
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { Config } from './config.js';
+import { MoodleClient } from './moodle/client.js';
+import { CourseService } from './moodle/courses.js';
+import { TokenBucket } from './moodle/rateLimiter.js';
+import type { ToolContext } from './tools/common.js';
+import { registerListarCadeiras } from './tools/listarCadeiras.js';
+
+export const SERVER_NAME = 'moodle-isep';
+export const SERVER_VERSION = '0.1.0';
+
+/** Builds the tool context from config. `fetch` is injectable for tests. */
+export function createContext(config: Config, fetchFn?: typeof fetch): ToolContext {
+  const client = new MoodleClient({
+    baseUrl: config.moodleUrl,
+    token: config.token,
+    timeoutMs: config.timeoutMs,
+    rateLimiter: new TokenBucket({ ratePerSecond: config.rateLimitRps }),
+    ...(fetchFn ? { fetch: fetchFn } : {}),
+  });
+  return { config, client, courses: new CourseService(client, config.cacheTtlMs) };
+}
+
+export function createServer(ctx: ToolContext): McpServer {
+  const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION });
+  registerListarCadeiras(server, ctx);
+  return server;
+}
