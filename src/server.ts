@@ -5,6 +5,7 @@ import { CourseService } from './moodle/courses.js';
 import { MaterialsService } from './moodle/materials.js';
 import { TokenBucket } from './moodle/rateLimiter.js';
 import type { ToolContext } from './tools/common.js';
+import { registerFicheirosRecentes } from './tools/ficheirosRecentes.js';
 import { registerListarCadeiras } from './tools/listarCadeiras.js';
 import { registerListarMateriais } from './tools/listarMateriais.js';
 import { registerPrazos } from './tools/prazos.js';
@@ -34,5 +35,6 @@ export function createServer(ctx: ToolContext): McpServer {
   registerListarCadeiras(server, ctx);
   registerListarMateriais(server, ctx);
   registerPrazos(server, ctx);
+  registerFicheirosRecentes(server, ctx);
   return server;
 }
