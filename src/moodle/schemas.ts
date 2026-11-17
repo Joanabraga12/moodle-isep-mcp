@@ -65,3 +65,38 @@ export const CalendarEventsResponse = z.object({
   events: z.array(CalendarEvent),
   lastid: z.number().int().nullish(),
 });
+
+export const ModuleContent = z.object({
+  // 'file' | 'url' | 'content'
+  type: z.string(),
+  filename: z.string().default(''),
+  filepath: z.string().nullish(),
+  filesize: z.number().int().default(0),
+  fileurl: z.string().nullish(),
+  timemodified: z.number().int().nullish(),
+  mimetype: z.string().nullish(),
+});
+export type ModuleContent = z.infer<typeof ModuleContent>;
+
+export const CourseModule = z.object({
+  id: z.number().int(),
+  name: z.string(),
+  modname: z.string(),
+  instance: z.number().int().nullish(),
+  contextid: z.number().int().nullish(),
+  url: z.string().nullish(),
+  uservisible: z.boolean().default(true),
+  contents: z.array(ModuleContent).default([]),
+});
+export type CourseModule = z.infer<typeof CourseModule>;
+
+export const CourseSection = z.object({
+  id: z.number().int(),
+  name: z.string().default(''),
+  section: z.number().int().default(0),
+  uservisible: z.boolean().default(true),
+  modules: z.array(CourseModule).default([]),
+});
+export type CourseSection = z.infer<typeof CourseSection>;
+
+export const CourseContents = z.array(CourseSection);

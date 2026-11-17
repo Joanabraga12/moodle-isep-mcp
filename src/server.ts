@@ -2,9 +2,11 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { Config } from './config.js';
 import { MoodleClient } from './moodle/client.js';
 import { CourseService } from './moodle/courses.js';
+import { MaterialsService } from './moodle/materials.js';
 import { TokenBucket } from './moodle/rateLimiter.js';
 import type { ToolContext } from './tools/common.js';
 import { registerListarCadeiras } from './tools/listarCadeiras.js';
+import { registerListarMateriais } from './tools/listarMateriais.js';
 import { registerPrazos } from './tools/prazos.js';
 
 export const SERVER_NAME = 'moodle-isep';
@@ -19,12 +21,18 @@ export function createContext(config: Config, fetchFn?: typeof fetch): ToolConte
     rateLimiter: new TokenBucket({ ratePerSecond: config.rateLimitRps }),
     ...(fetchFn ? { fetch: fetchFn } : {}),
   });
-  return { config, client, courses: new CourseService(client, config.cacheTtlMs) };
+  return {
+    config,
+    client,
+    courses: new CourseService(client, config.cacheTtlMs),
+    materials: new MaterialsService(client, config.cacheTtlMs),
+  };
 }
 
 export function createServer(ctx: ToolContext): McpServer {
   const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION });
   registerListarCadeiras(server, ctx);
+  registerListarMateriais(server, ctx);
   registerPrazos(server, ctx);
   return server;
 }
