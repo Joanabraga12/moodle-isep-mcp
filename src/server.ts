@@ -5,6 +5,7 @@ import { CourseService } from './moodle/courses.js';
 import { TokenBucket } from './moodle/rateLimiter.js';
 import type { ToolContext } from './tools/common.js';
 import { registerListarCadeiras } from './tools/listarCadeiras.js';
+import { registerPrazos } from './tools/prazos.js';
 
 export const SERVER_NAME = 'moodle-isep';
 export const SERVER_VERSION = '0.1.0';
@@ -24,5 +25,6 @@ export function createContext(config: Config, fetchFn?: typeof fetch): ToolConte
 export function createServer(ctx: ToolContext): McpServer {
   const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION });
   registerListarCadeiras(server, ctx);
+  registerPrazos(server, ctx);
   return server;
 }
