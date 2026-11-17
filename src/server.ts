@@ -16,7 +16,7 @@ import { registerPrazos } from './tools/prazos.js';
 import { registerSincronizarFicheiros } from './tools/sincronizarFicheiros.js';
 
 export const SERVER_NAME = 'moodle-isep';
-export const SERVER_VERSION = '0.1.0';
+export const SERVER_VERSION = '0.2.0';
 
 /** Builds the tool context from config. `fetch` is injectable for tests. */
 export function createContext(config: Config, fetchFn?: typeof fetch): ToolContext {

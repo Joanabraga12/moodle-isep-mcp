@@ -1,6 +1,6 @@
 {
   "name": "moodle-isep-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Local, read-only MCP server that gives Claude access to ISEP's Moodle via the official Web Services API",
   "private": true,
   "type": "module",

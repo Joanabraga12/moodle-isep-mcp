@@ -19,6 +19,9 @@ _Demo GIF coming soon._
 | `listar_materiais`      | "What slides are there in ARQCP?"                  | `core_course_get_contents`                                                  |
 | `ficheiros_recentes`    | "Were new materials published in the last 7 days?" | `core_course_get_contents` (all courses, cached)                            |
 | `sincronizar_ficheiros` | "Download the new ARQCP materials."                | `core_course_get_contents` + file downloads                                 |
+| `listar_foruns`         | "Which forums does ESINF have?"                    | `mod_forum_get_forums_by_courses`                                           |
+| `discussoes_recentes`   | "Did any teacher post an announcement this week?"  | `mod_forum_get_forum_discussions`                                           |
+| `ler_discussao`         | "What was said in that thread?"                    | `mod_forum_get_discussion_posts`                                            |
 
 Dates are shown in `Europe/Lisbon`, with plain-language countdowns ("amanhã às 23:59", "em 3 dias"). Every tool returns a short text answer plus the same data as `structuredContent`.
 
@@ -29,8 +32,8 @@ flowchart LR
     C["Claude Code / Claude Desktop"] -- "MCP over stdio" --> T
 
     subgraph S["moodle-isep-mcp (local process)"]
-        T["Tools<br/>listar_cadeiras · prazos · listar_materiais<br/>ficheiros_recentes · sincronizar_ficheiros"]
-        T --> SV["CourseService · MaterialsService<br/>(TTL cache)"]
+        T["Tools<br/>listar_cadeiras · prazos · listar_materiais<br/>ficheiros_recentes · sincronizar_ficheiros<br/>listar_foruns · discussoes_recentes · ler_discussao"]
+        T --> SV["CourseService · MaterialsService · ForumService<br/>(TTL cache)"]
         T --> SY["Sync engine<br/>manifest · safe paths · atomic writes"]
         SV --> MC
         SY --> MC
@@ -127,11 +130,11 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
 
 The server acts with the student's identity, so security is a functional requirement.
 
-- **Read-only, enforced in code.** `MoodleClient` accepts only five `wsfunction`s; anything else throws before a request is made, and a test fails if the list changes. `tool_mobile_get_autologin_key` is deliberately excluded.
+- **Read-only, enforced in code.** `MoodleClient` accepts only eight read-only `wsfunction`s; anything else throws before a request is made, and a test fails if the list changes. `tool_mobile_get_autologin_key`, every forum write function and `mod_forum_view_*` (which would log views on the user's behalf) are deliberately excluded.
 - **The token never leaks.** It travels in the POST body (not the URL), is only appended to `pluginfile.php` URLs on the configured host, and `redact()` masks it — and any `token=`/`wstoken=`/`privatetoken=` parameter — in every log line, error and tool output.
 - **stdout is sacred.** With stdio, stdout is the MCP channel; all logging goes to stderr, and ESLint forbids `console.log`.
 - **Untrusted names.** Course, section and file names are sanitised (`..`, separators, control characters, characters invalid on macOS/Windows, reserved Windows names, length limits) and every final path is checked to stay inside `MOODLE_DOWNLOAD_DIR`.
-- **Moodle content is data, not instructions.** Tool descriptions tell the model that titles come from third parties; download URLs and HTML summaries are never returned to the model.
+- **Moodle content is data, not instructions.** Tool descriptions tell the model that titles and forum posts come from third parties (teachers and other students). Forum HTML is converted to plain text (no scripts, links or images survive) and long posts are truncated; download and attachment URLs are never returned to the model.
 - **Repository hygiene.** `.env`, the sync folder and the manifest are git-ignored; CI runs [gitleaks](https://github.com/gitleaks/gitleaks) over the full history. Test fixtures are entirely fictional.
 
 ## Testing
@@ -148,11 +151,12 @@ Integration tests start the real MCP server and talk to it through an in-memory 
 
 - `prazos` cannot tell whether an assignment was already submitted (`mod_assign_get_submission_status` is not on the allowlist yet).
 - Calendar data comes from _action events_ (things you must do: submit, attempt a quiz). Plain course events with no action, such as an exam date typed into the calendar, are not listed.
+- Forum attachments are listed by name but not downloaded. The unread count is only meaningful if forum read-tracking is enabled in the user's Moodle preferences.
 - Only `resource` and `folder` modules are downloaded; `url` modules are listed but not fetched; pages, labels, quizzes and other module types are ignored.
 - The first full sync of every course can take several minutes (rate-limited to protect the ISEP server); progress notifications are sent when the client supports them.
 - Local deletions are never propagated, and files removed on Moodle are kept locally (by design).
 - Token lifetime is controlled by the Moodle site; when it expires, tools tell you to run `npm run get-token` again.
-- No scheduled sync, no grades and no writing to Moodle in v1.
+- No scheduled sync, no grades and no writing to Moodle (including forums).
 
 ## Roadmap
 

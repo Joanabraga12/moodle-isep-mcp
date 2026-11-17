@@ -4,7 +4,7 @@ Este documento explica, em linguagem simples, como o projeto está organizado, p
 
 ## 1. A ideia em duas frases
 
-O Claude não consegue entrar no Moodle sozinho. Este projeto é um pequeno programa que corre no meu computador, fala com o Moodle do ISEP pela API oficial e oferece ao Claude cinco "ferramentas" para consultar cadeiras, prazos e materiais e para descarregar ficheiros.
+O Claude não consegue entrar no Moodle sozinho. Este projeto é um pequeno programa que corre no meu computador, fala com o Moodle do ISEP pela API oficial e oferece ao Claude oito "ferramentas" para consultar cadeiras, prazos, materiais e fóruns e para descarregar ficheiros.
 
 ## 2. O que é o MCP
 
@@ -46,7 +46,7 @@ Lê as variáveis `MOODLE_*` e valida-as com `zod`: o URL tem de ser `https`, o 
 
 É a única peça que fala com o Moodle. Faz cinco coisas:
 
-1. **Allowlist:** só aceita cinco funções da API, todas de leitura. Qualquer outra lança um erro **antes** de o pedido sair. É isto que garante, no código, que o servidor é só de leitura.
+1. **Allowlist:** só aceita oito funções da API, todas de leitura. Qualquer outra lança um erro **antes** de o pedido sair. É isto que garante, no código, que o servidor é só de leitura.
 2. **Token fora dos URLs:** os pedidos são `POST` com o token no corpo. Nos downloads, o token só é acrescentado a URLs do próprio Moodle, no caminho `/webservice/pluginfile.php/`.
 3. **Erros com HTTP 200:** o Moodle responde a erros com sucesso HTTP e um corpo `{exception, errorcode, message}`. O cliente procura esse formato em todas as respostas e converte-o em erros tipados (`invalidtoken` → `TokenInvalidError`).
 4. **Novas tentativas com critério:** até 2 tentativas com espera exponencial (500 ms, 1 s), só para falhas de rede, timeouts e HTTP 5xx. Um erro do Moodle nunca é repetido, porque repetir não o resolve.
@@ -70,6 +70,8 @@ Guarda em memória, durante 5 minutos, a informação do site, a lista de cadeir
 - **`deadlines.ts`** junta as datas de entrega (e a data limite, se for diferente) com os eventos do calendário. Remove um evento quando ele corresponde a uma entrega que já tenho (mesmo `instance` e `modulename = assign`). O calendário devolve no máximo 50 eventos de cada vez, por isso faço paginação.
 - **`materials.ts`** transforma a resposta de `core_course_get_contents` em secções → módulos → ficheiros e esconde o que não é visível para mim.
 
+- **`forums.ts`** lê fóruns, discussões e mensagens. As discussões vêm ordenadas pela última mensagem, mas as discussões afixadas (_pinned_) aparecem sempre primeiro, mesmo que sejam antigas. Por isso a paginação salta as afixadas antigas e só para na primeira discussão antiga que não esteja afixada.
+
 Estas funções são "puras" sempre que possível (recebem dados e devolvem dados), o que as torna fáceis de testar.
 
 ### `src/sync/`: sincronização de ficheiros
@@ -90,6 +92,7 @@ Estas funções são "puras" sempre que possível (recebem dados e devolvem dado
 - **`redact.ts`** substitui o token por `***` em qualquer texto, e também qualquer `token=`, `wstoken=` ou `privatetoken=`. É aplicado no logger e na construção dos erros e das respostas, não caso a caso.
 - **`logger.ts`** escreve só para `stderr`.
 - **`dates.ts`** formata datas em `Europe/Lisbon` e gera o texto "falta" ("hoje às 18:00", "amanhã às 23:59", "em 3 dias") contando dias de calendário em Lisboa, o que funciona bem na mudança da hora.
+- **`html.ts`** converte o HTML das mensagens dos fóruns em texto simples: tira scripts, estilos, comentários, imagens e links (fica só o texto visível), transforma listas em traços e descodifica entidades. O resultado nunca é mostrado como HTML, por isso não é um sanitizador para _renderizar_. Serve para o modelo receber só texto, sem markup que possa esconder instruções.
 - **`atomicWrite.ts`** grava ficheiros de texto (como o manifest) com ficheiro temporário + `rename`.
 
 ### `scripts/get-token.ts`: obter o token
@@ -114,7 +117,7 @@ Um bug real que só o teste ao vivo apanhou: um material `.json` chega com `cont
 A API é oficial, devolve JSON estável e tipado e usa o mesmo token da app móvel do Moodle. Scraping depende do HTML, que muda com temas e versões, e obrigaria a guardar a sessão do browser. O preço é ficar limitada às funções que o serviço `moodle_mobile_app` disponibiliza, e por isso confirmei-as todas antes de começar.
 
 **2. Como garantes que o servidor é mesmo só de leitura?**
-No código, não só na documentação. O `MoodleClient` tem uma allowlist com cinco funções de leitura, e qualquer outra lança `FunctionNotAllowedError` antes de o pedido sair. Há um teste que falha se a lista mudar e outro que confirma que funções como `mod_assign_save_submission` são rejeitadas sem nenhum pedido de rede. A única escrita é no disco local, na pasta de sincronização.
+No código, não só na documentação. O `MoodleClient` tem uma allowlist com oito funções de leitura, e qualquer outra lança `FunctionNotAllowedError` antes de o pedido sair. Há um teste que falha se a lista mudar e outro que confirma que funções como `mod_assign_save_submission` ou `mod_forum_add_discussion_post` são rejeitadas sem nenhum pedido de rede. Também deixei de fora `mod_forum_view_forum`: não escreve conteúdo, mas regista no Moodle que eu vi o fórum, e isso já é agir em meu nome. A única escrita é no disco local, na pasta de sincronização.
 
 **3. Como proteges o token?**
 Trato-o como uma password. Nunca vai num URL da API (vai no corpo do `POST`) e só é acrescentado aos URLs de download do próprio Moodle. A função `redact()` é aplicada centralmente no logger, nos erros e nas respostas. O `.env` está no `.gitignore` com permissões `600`, e a CI corre o gitleaks sobre todo o histórico. Também verifiquei que o token real não aparece no repositório nem no histórico.
@@ -129,7 +132,7 @@ Porque são falhas temporárias que podem resolver-se sozinhas. Um erro do Moodl
 Um manifest guarda, para cada ficheiro, o `timemodified`, o tamanho e o caminho local. Só descarrego o que é novo, o que mudou ou o que desapareceu do disco. Cada download vai para um ficheiro temporário e só é renomeado no fim, e o manifest é gravado de forma atómica no fim de cada cadeira. Por isso uma interrupção nunca deixa ficheiros meio escritos, e a sincronização seguinte continua de onde parou.
 
 **7. Os nomes vêm do Moodle. Que riscos é que isso traz e como os tratas?**
-Um nome como `../../.ssh/authorized_keys` poderia escrever fora da pasta (path traversal). Limpo cada segmento (separadores, `..`, caracteres de controlo, caracteres proibidos no Windows e macOS, nomes reservados, tamanho) e depois confirmo com `path.relative` que o caminho final fica dentro da pasta de destino. São duas camadas: se a primeira falhar, a segunda bloqueia. Há também o risco de _prompt injection_: os títulos são texto de terceiros, por isso as descrições das ferramentas dizem ao modelo para os tratar como dados, e não devolvo HTML nem URLs de download.
+Um nome como `../../.ssh/authorized_keys` poderia escrever fora da pasta (path traversal). Limpo cada segmento (separadores, `..`, caracteres de controlo, caracteres proibidos no Windows e macOS, nomes reservados, tamanho) e depois confirmo com `path.relative` que o caminho final fica dentro da pasta de destino. São duas camadas: se a primeira falhar, a segunda bloqueia. Há também o risco de _prompt injection_: os títulos são texto de terceiros, por isso as descrições das ferramentas dizem ao modelo para os tratar como dados, e não devolvo HTML nem URLs de download. Nos fóruns o risco é maior, porque qualquer aluno pode escrever: converto as mensagens para texto simples, corto as mais longas e há um teste com uma mensagem do tipo "ignore previous instructions" para garantir que chega ao modelo só como texto citado.
 
 **8. Porquê stdio e não um servidor HTTP?**
 O caso de uso é uma pessoa no próprio computador. Com stdio não abro nenhuma porta nem preciso de autenticação entre o Claude e o servidor, e o processo vive e morre com o cliente. Um servidor HTTP faria sentido para vários utilizadores, mas traria autenticação, TLS e gestão de tokens de várias pessoas, o que está fora do âmbito.
