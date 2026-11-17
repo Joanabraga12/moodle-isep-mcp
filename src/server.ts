@@ -9,6 +9,7 @@ import { registerFicheirosRecentes } from './tools/ficheirosRecentes.js';
 import { registerListarCadeiras } from './tools/listarCadeiras.js';
 import { registerListarMateriais } from './tools/listarMateriais.js';
 import { registerPrazos } from './tools/prazos.js';
+import { registerSincronizarFicheiros } from './tools/sincronizarFicheiros.js';
 
 export const SERVER_NAME = 'moodle-isep';
 export const SERVER_VERSION = '0.1.0';
@@ -36,5 +37,6 @@ export function createServer(ctx: ToolContext): McpServer {
   registerListarMateriais(server, ctx);
   registerPrazos(server, ctx);
   registerFicheirosRecentes(server, ctx);
+  registerSincronizarFicheiros(server, ctx);
   return server;
 }

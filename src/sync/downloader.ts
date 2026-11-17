@@ -46,9 +46,10 @@ export async function downloadFile(
   dest: string,
   opts: DownloadOptions,
 ): Promise<number> {
-  await mkdir(dirname(dest), { recursive: true });
   const res = await client.fetchFile(fileurl);
   if (!res.body) throw new MoodleError('Resposta sem conteúdo.', 'emptybody');
+  // Only create folders once Moodle actually answered with a file.
+  await mkdir(dirname(dest), { recursive: true });
 
   const tmp = tempPathFor(dest);
   let bytes = 0;
