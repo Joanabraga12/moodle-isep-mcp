@@ -6,9 +6,7 @@ A local, **read-only** [Model Context Protocol](https://modelcontextprotocol.io)
 
 > **The problem:** with 15+ courses, deadlines and slides are scattered across dozens of Moodle pages, and finding out what changed means opening each course by hand.
 
-<!-- DEMO: replace with a GIF of Claude Code answering "o que tenho para entregar esta semana?" -->
-
-_Demo GIF coming soon._
+![Claude answering "o que tenho para entregar esta semana?" (what do I have to hand in this week?) using the prazos tool](docs/demo.gif)
 
 ## What it does
 
